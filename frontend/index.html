@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Clinical Streamhouse Core</title>
+<style>
+body{font-family:sans-serif;background:#0b1120;color:#f8fafc;padding:24px;max-width:1000px;margin:auto}
+h1{color:#38bdf8}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}
+button{padding:14px;border:none;border-radius:8px;font-weight:700;cursor:pointer;color:#fff}
+.b1{background:#0284c7}.b2{background:#dc2626}.b3{background:#d97706}
+.box{padding:14px;border-radius:8px;background:#1e293b;border-left:5px solid #38bdf8;margin-bottom:16px;font-family:monospace;white-space:pre-wrap}
+.bad{border-left-color:#ef4444;background:#450a0a}.ok{border-left-color:#22c55e;background:#052e16}
+table{width:100%;border-collapse:collapse;background:#1e293b}th,td{padding:10px;text-align:left;border-bottom:1px solid #334155}th{background:#0f172a;color:#38bdf8}
+</style></head><body>
+<h1>Clinical Streamhouse Core — Zero-Click Command Layer</h1>
+<div class="g">
+<button class="b1" onclick="r1()">1. Stream DoD to VA Chart</button>
+<button class="b2" onclick="r2()">2. Fire Drug Collision</button>
+<button class="b3" onclick="r3()">3. Ransomware Wipe &amp; Replay</button>
+</div>
+<div id="m" class="box">Ready. Click Button 1.</div>
+<table><thead><tr><th>Veteran</th><th>System</th><th>Facility</th><th>Event</th><th>Value</th></tr></thead><tbody id="tb"></tbody></table>
+<script>
+async function ld(){
+  const rs = await (await fetch("/api/timeline")).json();
+  document.getElementById("tb").innerHTML = rs.map(x => "<tr><td>"+x.patient_id+"</td><td>"+x.source_system+"</td><td>"+x.facility+"</td><td>"+x.display_name+"</td><td>"+x.dose_or_value+"</td></tr>").join("");
+}
+async function r1(){
+  const d = await (await fetch("/api/demo/dod-to-va", {method:"POST"})).json();
+  const m = document.getElementById("m"); m.className="box ok";
+  m.textContent = "UNIFIED CHART IN " + d.latency_ms + " ms (Saved " + d.clicks_saved + " clicks)\n" + d.ledger_hook;
+  ld();
+}
+async function r2(){
+  const d = await (await fetch("/api/demo/drug-collision", {method:"POST"})).json();
+  const m = document.getElementById("m"); m.className="box bad";
+  m.textContent = "SAFETY INTERCEPT IN " + d.latency_ms + " ms — BLOCKED\n" + d.detail;
+  ld();
+}
+async function r3(){
+  const m = document.getElementById("m"); m.className="box bad";
+  m.textContent = "DB WIPED... Replaying Offset-0 stream...";
+  const d = await (await fetch("/api/demo/ransomware-replay", {method:"POST"})).json();
+  m.className="box ok";
+  m.textContent = "OFFSET-0 REPLAY IN " + d.recovery_seconds + "s — " + d.recovered_events + " records restored.";
+  ld();
+}
+</script></body></html>
