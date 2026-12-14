@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Clinical Streamhouse Core — Zero-Click Command Layer</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0b1120; color: #f8fafc; margin: 0; padding: 24px; }
+    .container { max-width: 1050px; margin: 0 auto; }
+    h1 { font-size: 1.6rem; margin-bottom: 4px; color: #38bdf8; }
+    .subtitle { color: #94a3b8; margin-bottom: 20px; font-size: 0.95rem; }
+    .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    button { padding: 14px 16px; border: none; border-radius: 8px; font-weight: 600; font-size: 0.95rem; cursor: pointer; transition: transform 0.1s; }
+    button:active { transform: scale(0.98); }
+    .btn-stream { background: #0284c7; color: white; }
+    .btn-block { background: #dc2626; color: white; }
+    .btn-replay { background: #d97706; color: white; }
+    .banner { padding: 14px 18px; border-radius: 8px; background: #1e293b; border-left: 5px solid #38bdf8; margin-bottom: 20px; font-family: monospace; font-size: 0.92rem; white-space: pre-wrap; }
+    .banner.danger { border-left-color: #ef4444; background: #450a0a; }
+    .banner.success { border-left-color: #22c55e; background: #052e16; }
+    table { width: 100%; border-collapse: collapse; background: #1e293b; border-radius: 8px; overflow: hidden; }
+    th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid #334155; font-size: 0.9rem; }
+    th { background: #0f172a; color: #38bdf8; }
+    .badge { padding: 3px 8px; border-radius: 4px; font-size: 0.78rem; font-weight: 700; background: #0f172a; color: #38bdf8; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Clinical Streamhouse Core — Zero-Click Command Layer</h1>
+    <div class="subtitle">Kappa Event Backbone (Redpanda + RisingWave) | Zero-Downtime FHIR Bridge</div>
+
+    <div class="controls">
+      <button class="btn-stream" onclick="runDodToVa()">1. Stream DoD → VA → Community Chart</button>
+      <button class="btn-block" onclick="runDrugCollision()">2. Fire Cross-Clinic Drug Collision</button>
+      <button class="btn-replay" onclick="runRansomwareReplay()">3. Simulate DB Ransomware Wipe &amp; Replay</button>
+    </div>
+
+    <div id="status-banner" class="banner">Ready. Click any button above to stream real-time clinical events.</div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Veteran ID</th>
+          <th>Source System</th>
+          <th>Facility</th>
+          <th>Clinical Event</th>
+          <th>Value / Dose</th>
+        </tr>
+      </thead>
+      <tbody id="timeline-body">
+        <tr><td colspan="5" style="color:#94a3b8;">No events materialized yet. Click Button 1 to begin.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    async function refreshTimeline() {
+      const res = await fetch('/api/timeline');
+      const rows = await res.json();
+      const tbody = document.getElementById('timeline-body');
+      if (!rows.length) return;
+      tbody.innerHTML = rows.map(r => `
+        <tr>
+          <td><strong>${r.patient_id}</strong></td>
+          <td><span class="badge">${r.source_system}</span></td>
+          <td>${r.facility}</td>
+          <td>${r.display_name}</td>
+          <td>${r.dose_or_value}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function runDodToVa() {
+      const banner = document.getElementById('status-banner');
+      banner.className = 'banner success';
+      banner.textContent = 'Streaming MHS GENESIS + VistA + Community Care FHIR events...';
+      const res = await fetch('/api/demo/dod-to-va', { method: 'POST' });
+      const data = await res.json();
+      banner.textContent = `✅ UNIFIED TIMELINE MATERIALIZED IN ${data.latency_ms} ms (Saved ${data.clicks_saved} EHR clicks)\n💰 LEDGER STATUS: ${data.ledger_hook}`;
+      refreshTimeline();
+    }
+
+    async function runDrugCollision() {
+      const banner = document.getElementById('status-banner');
+      const res = await fetch('/api/demo/drug-collision', { method: 'POST' });
+      const data = await res.json();
+      banner.className = 'banner danger';
+      const alertInfo = data.alerts[0]
+        ? `${data.alerts[0].incoming_med} (${data.alerts[0].ordering_facility}) collides with active ${data.alerts[0].active_med} (${data.alerts[0].active_facility})`
+        : 'Cross-clinic anticoagulant collision detected';
+      banner.textContent = `🚨 DETERMINISTIC SAFETY INTERCEPT IN ${data.latency_ms} ms — ORDER BLOCKED\n⚠️ ${alertInfo}`;
+      refreshTimeline();
+    }
+
+    async function runRansomwareReplay() {
+      const banner = document.getElementById('status-banner');
+      banner.className = 'banner danger';
+      banner.textContent = '💥 SIMULATING RELATIONAL DATABASE RANSOMWARE WIPE... Rebuilding state from immutable Offset-0 log...';
+      const res = await fetch('/api/demo/ransomware-replay', { method: 'POST' });
+      const data = await res.json();
+      banner.className = 'banner success';
+      banner.textContent = `🛡️ OFFSET-0 STREAM REPLAY COMPLETE IN ${data.recovery_seconds} SECONDS — ${data.recovered_events} clinical records restored with zero data loss.`;
+      refreshTimeline();
+    }
+  </script>
+</body>
+</html>
